@@ -750,10 +750,29 @@ async function loadPlaces() {
 async function loadConfig() {
   const box = $('config');
   box.innerHTML = '<div class="card muted">불러오는 중…</div>';
-  const [{ data: cfg, error }, { data: hist }] = await Promise.all([
-    sb.rpc('admin_config'), sb.rpc('admin_config_history', { p_limit: 10 }),
+  const [{ data: cfg, error }, { data: hist }, { data: part, error: partErr }, { data: userData }] = await Promise.all([
+    sb.rpc('admin_config'),
+    sb.rpc('admin_config_history', { p_limit: 10 }),
+    sb.rpc('admin_my_participation'),
+    sb.auth.getUser(),
   ]);
   if (error) { box.innerHTML = `<div class="card">오류: ${escapeHtml(error.message)}</div>`; return; }
+  const email = userData?.user?.email ?? '';
+  const partCard = partErr
+    ? `<div class="card"><h2 style="margin-top:0">앱에 들어가 보기</h2><p>오류: ${escapeHtml(partErr.message)}</p></div>`
+    : `<div class="card">
+      <h2 style="margin-top:0">앱에 들어가 보기</h2>
+      <p class="muted">이 콘솔에 로그인한 <b>${escapeHtml(email)}</b> 으로 앱에 들어간다.
+         자리는 30일 동안 천장(${part?.ceiling ?? 2})까지다. 그 이상은 생기지 않는다.
+         첫 방에 들어간 뒤 홈의 「다른 방도 시작하기」.
+         다른 방의 대화는 열지 않는다. [방]·[통계]로 본다.</p>
+      <p>지금 자리 <b>${part?.slots ?? '-'}</b> · 들어가 있는 방 <b>${part?.active_rooms ?? '-'}</b>
+         ${part?.admin_until ? `· 운영 자리 ${when(part.admin_until)} 까지` : ''}</p>
+      <div class="row">
+        <button id="partOn">30일 자리 ${part?.ceiling ?? 2}</button>
+        <button class="ghost" id="partOff">거두기</button>
+      </div>
+    </div>`;
   const rows = (cfg ?? []).map(c => `<div class="line">
       <div>${escapeHtml(c.label)}<br><span class="muted">${escapeHtml(c.key)} · ${c.min}~${c.max}</span></div>
       <div class="row" style="margin-top:8px; align-items:center">
@@ -768,6 +787,7 @@ async function loadConfig() {
       <p class="muted">${escapeHtml(h.by ?? '')} · ${when(h.at)}</p>
     </div>`).join('');
   box.innerHTML = `
+    ${partCard}
     <div class="card">
       <h2 style="margin-top:0">매칭 · 지역 설정</h2>
       <p class="muted">초기엔 널널하게, 사람이 많아지면 조인다(AGENTS 규칙 1). 바꾸면 다음 매칭 배치(1분)부터 적용.
@@ -778,6 +798,15 @@ async function loadConfig() {
       <h2 style="margin-top:0">바꾼 기록</h2>
       ${histRows || '<p class="muted">아직 없어요</p>'}
     </div>`;
+  const setPart = async (days, ask) => {
+    if (!confirm(ask)) return;
+    const { error } = await sb.rpc('admin_set_my_participation', { p_days: days });
+    if (error) { toast(error.message); return; }
+    toast(days > 0 ? '자리를 넣었어요. 앱에서 이 계정으로 들어가세요' : '운영 자리를 거뒀어요');
+    await loadConfig();
+  };
+  $('partOn')?.addEventListener('click', () => setPart(30, '30일 동안 이 계정의 자리를 천장까지 열까요?'));
+  $('partOff')?.addEventListener('click', () => setPart(0, '운영으로 넣은 자리를 거둘까요? 추천으로 받은 자리는 남습니다.'));
   for (const b of box.querySelectorAll('.cfgSave')) {
     b.onclick = async () => {
       const input = box.querySelector(`.cfgVal[data-key="${b.dataset.key}"]`);
