@@ -763,13 +763,14 @@ async function loadConfig() {
     : `<div class="card">
       <h2 style="margin-top:0">앱에 들어가 보기</h2>
       <p class="muted">이 콘솔에 로그인한 <b>${escapeHtml(email)}</b> 으로 앱에 들어간다.
-         자리는 30일 동안 천장(${part?.ceiling ?? 2})까지다. 그 이상은 생기지 않는다.
-         첫 방에 들어간 뒤 홈의 「다른 방도 시작하기」.
+         운영자 자리는 ${part?.ceiling ?? 10}개다. 메일 확인을 마친 <b>@dobbycompany.com</b> 계정은 누르지 않아도 늘 그렇고,
+         다른 관리자 계정은 아래 버튼으로 30일 동안 연다. 일반 사용자는 그대로 2개까지다.
+         첫 방에 들어간 뒤 홈의 「다른 방도 시작하기」 를 방마다 한 번씩.
          다른 방의 대화는 열지 않는다. [방]·[통계]로 본다.</p>
       <p>지금 자리 <b>${part?.slots ?? '-'}</b> · 들어가 있는 방 <b>${part?.active_rooms ?? '-'}</b>
          ${part?.admin_until ? `· 운영 자리 ${when(part.admin_until)} 까지` : ''}</p>
       <div class="row">
-        <button id="partOn">30일 자리 ${part?.ceiling ?? 2}</button>
+        <button id="partOn">30일 자리 ${part?.ceiling ?? 10}</button>
         <button class="ghost" id="partOff">거두기</button>
       </div>
     </div>`;
